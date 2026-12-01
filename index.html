@@ -952,6 +952,7 @@
                     currentOdometer: parseInt(String(item.CurrentOdometer || 0).replace(/,/g, '')) || 0,
                     lastOilChangeKM: parseInt(String(item.LastOilChangeKM || 0).replace(/,/g, '')) || 0,
                     lastCServiceKM: parseInt(String(item.LastCServiceKM || 0).replace(/,/g, '')) || 0,
+		    lastCServiceTyre: item.LastCServiceTyre || 'With Tyre',
                     lastReplacementVehicle: item.LastReplacement || '',
                     serviceStartDate: item.ServiceStartDate ? new Date(item.ServiceStartDate).toISOString().split('T')[0] : '',
                     serviceEndDate: item.ServiceEndDate ? new Date(item.ServiceEndDate).toISOString().split('T')[0] : '',
@@ -1911,8 +1912,23 @@
             if (!v.lastCServiceKM || v.lastCServiceKM === 0) v.lastCServiceKM = 0;
             v.dueStatus = calcDueStatus(v);
             v.keyHandoverStatus = v.keyHandoverStatus || 'handed';
+	    v.lastCServiceTyre = v.lastCServiceTyre || 'With Tyre'; 
             return v;
         }
+
+
+
+function updateCServiceTyre(id, value) {
+    const v = vehicles.find(veh => veh.id === id);
+    if (!v) return;
+    v.lastCServiceTyre = value;
+    saveToLocalStorage();
+    renderMainTable();
+    showToast(`✅ ${v.plateNo} C-Service marked as "${value}"`, '#2D6A4F');
+}
+
+
+
 
         function getSortPriority(v) {
             if (v.dueStatus === "On Leave") return 6;
@@ -1927,20 +1943,20 @@
         function buildDefaultVehicles() {
             return [
                 { id: 1, plateNo: "6-41542", internalNo: "C0074886", make: "TOYOTA", family: "RAV4", yearModel: 2025,
-                    currentOdometer: 61373, lastOilChangeKM: 51144, lastCServiceKM: 40000, lastReplacementVehicle: "69508",
+                    currentOdometer: 61373, lastOilChangeKM: 51144, lastCServiceKM: 40000, lastCServiceTyre: "With Tyre", lastReplacementVehicle: "69508",
                     serviceStartDate: "", serviceEndDate: "", serviceNo: "", serviceType: "", status: "", keyHandoverStatus: "handed" },
                 { id: 2, plateNo: "17-64984", internalNo: "C0075259", make: "TOYOTA", family: "RAV4", yearModel: 2025,
-                    currentOdometer: 15187, lastOilChangeKM: 0, lastCServiceKM: 0, lastReplacementVehicle: "",
+                    currentOdometer: 15187, lastOilChangeKM: 0, lastCServiceKM: 0, lastCServiceTyre: "With Tyre", lastReplacementVehicle: "",
                     serviceStartDate: "", serviceEndDate: "", serviceNo: "", serviceType: "", status: "", keyHandoverStatus: "handed" },
                 { id: 3, plateNo: "21-80921", internalNo: "C0075196", make: "TOYOTA", family: "RAV4", yearModel: 2025,
-                    currentOdometer: 10053, lastOilChangeKM: 0, lastCServiceKM: 0, lastReplacementVehicle: "",
+                    currentOdometer: 10053, lastOilChangeKM: 0, lastCServiceKM: 0, lastCServiceTyre: "With Tyre", lastReplacementVehicle: "",
                     serviceStartDate: "", serviceEndDate: "", serviceNo: "", serviceType: "", status: "", keyHandoverStatus: "handed" },
                 { id: 4, plateNo: "8-24741", internalNo: "C0074566", make: "TOYOTA", family: "RAV4", yearModel: 2025,
-                    currentOdometer: 38824, lastOilChangeKM: 29171, lastCServiceKM: 40000, lastReplacementVehicle: "42403",
+                    currentOdometer: 38824, lastOilChangeKM: 29171, lastCServiceKM: 40000, lastCServiceTyre: "Without Tyre", lastReplacementVehicle: "42403",
                     serviceStartDate: "", serviceEndDate: "2026-03-25", serviceNo: "0", serviceType: "3rd Oil Change",
                     status: "Done", keyHandoverStatus: "handed" },
                 { id: 5, plateNo: "6-23850", internalNo: "C0074506", make: "TOYOTA", family: "RAV4", yearModel: 2025,
-                    currentOdometer: 10237, lastOilChangeKM: 0, lastCServiceKM: 0, lastReplacementVehicle: "",
+                    currentOdometer: 10237, lastOilChangeKM: 0, lastCServiceKM: 0, lastCServiceTyre: "With Tyre", lastReplacementVehicle: "",
                     serviceStartDate: "", serviceEndDate: "", serviceNo: "", serviceType: "", status: "", keyHandoverStatus: "handed" }
             ];
         }
@@ -2421,7 +2437,7 @@
             let filtered = vehicles.filter(v => !currentSearchTerm || [v.plateNo, v.internalNo, v.make, v.family].some(f => f?.toLowerCase().includes(currentSearchTerm)));
             filtered.sort((a, b) => getSortPriority(a) - getSortPriority(b));
             document.getElementById('searchCount').innerHTML = currentSearchTerm ? `Found ${filtered.length} of ${vehicles.length}` : `${vehicles.length} vehicles`;
-            document.getElementById('tableHeader').innerHTML = `<tr><th>#</th><th>Plate</th><th>Internal</th><th>Make</th><th>Family</th><th>Year</th><th>Odometer</th><th>Last Oil</th><th>Remain</th><th>Due Status</th><th>Status</th><th>Actions</th></tr>`;
+            document.getElementById('tableHeader').innerHTML = `<tr><th>#</th><th>Plate</th><th>Internal</th><th>Make</th><th>Family</th><th>Year</th><th>Odometer</th><th>Last Oil</th><th>Remain</th><th>Last C-Service (Tyre)</th><th>Due Status</th><th>Status</th><th>Actions</th></tr>`;
             document.getElementById('tableBody').innerHTML = filtered.map((v, i) => {
                 let sc = v.dueStatus === "Overdue" ? "status-overdue" : (v.dueStatus === "Under Process" ? "status-underprocess" : (v.dueStatus === "C-Service Due" ? "status-cservice" : (v.dueStatus === "C-Service Overdue" ? "status-cservice" : (v.dueStatus === "Due to Oil Change Soon" ? "status-due-soon" : (v.dueStatus === "On Leave" ? "status-on-leave" : "")))));
                 let sb = v.status === "Done" ? `<span class="status-done">Done</span>` : (v.status || '-');
@@ -2442,6 +2458,10 @@
                             <td>${(v.currentOdometer || 0).toLocaleString()}</td>
                             <td>${(v.lastOilChangeKM || 0).toLocaleString()}</td>
                             <td>${rd}</td>
+			    <td>
+    <div style="font-weight:bold; font-size:12px; margin-bottom:2px;">${(v.lastCServiceKM || 0).toLocaleString()} KM</div>
+    
+</td>
                             <td>${v.dueStatus ? `<span class="${sc}">${v.dueStatus}</span>` : '-'}</td>
                             <td>${sb}</td>
                             <td class="action-btns">
@@ -2481,7 +2501,11 @@
                                 </div>
                                 <div class="table-wrapper">
                                     <table class="service-category-table">
-                                        <thead><tr><th>#</th><th>Plate</th><th>Make/Family</th><th>Odometer</th><th>Remain KM</th><th>Action</th></tr></thead>
+                                        <thead>
+    <tr>
+        <thead><tr><th>#</th><th>Plate</th><th>Make/Family</th><th>Odometer</th><th>Remain KM</th>${title === 'Under Process' ? '<th>Service Type</th>' : ''}<th>Action</th></tr></thead>
+    </tr>
+</thead>
                                         <tbody><tr><td colspan="6" style="text-align:center;padding:20px;">${emptyMsg}</td></tr></tbody>
                                     </table>
                                 </div>
@@ -2510,7 +2534,8 @@
                                                 <td>${(v.currentOdometer || 0).toLocaleString()}</td>
                                                 <td>${(v.lastOilChangeKM || 0).toLocaleString()}</td>
                                                 <td style="font-weight:bold; ${v.remainKM < 0 ? 'color:#C0392B' : 'color:#e65100'}">${(v.remainKM || 0).toLocaleString()} km</td>
-                                                <td style="display:flex; gap:6px;">
+${title === 'Under Process' ? `<td><strong>${v.serviceType || '-'}</strong></td>` : ''}
+<td style="display:flex; gap:6px;">
                                                     <button class="btn btn-blue" style="padding:5px 12px;" onclick="selectForService('${v.plateNo}')">🔧 Manage</button>
                                                     <button class="btn btn-teal" style="padding:5px 10px;" onclick="showSingleEmployeeReport('${v.plateNo}')">👤</button>
                                                 </td>
