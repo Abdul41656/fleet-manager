@@ -1721,7 +1721,7 @@
                             <td>${v.internalNo}</td>
                             <td>${v.vehicleType || '-'}</td>
                             <td>${statusBadge}</td>
-                            <td>${status.assignedTo || '-'}</td>
+                            <td>${status.assignedTo || v.remarks || '-'}</td>
                             <td class="action-btns">
                                 <button class="icon-btn" onclick="editReserveVehicle(${v.id})" title="Edit">✏️</button>
                                 ${status.status === 'Available' ? `<button class="icon-btn" onclick="deleteReserveVehicle(${v.id},'${v.plateNo}')" title="Delete">🗑️</button>` : ''}
